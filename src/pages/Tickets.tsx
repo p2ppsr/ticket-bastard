@@ -7,12 +7,10 @@ import { TransferModal } from '@/components/TransferModal'
 import { ListForSaleModal } from '@/components/ListForSaleModal'
 import FeedbackModal from '@/components/FeedbackModal'
 import RefundModal from '@/components/RefundModal'
-import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToast } from '@/hooks/use-toast'
 import { useTickets } from '@/hooks/useLocalStorage'
-import { useFocusManagement, useAnnouncements } from '@/hooks/useAccessibility'
 import { StoredTicket, TicketPolicy, ResaleBuildResult, TicketLedgerEntry } from '@/types/ticketing'
 import { canonicalizePolicy, buildPrimarySaleOutputs, derivePolicySignature } from '@/lib/ticketing'
 import { useEvents } from '@/hooks/useLocalStorage'
@@ -351,14 +349,13 @@ const StatusBadge: React.FC<{ status: Ticket['status'] }> = ({ status }) => {
 const TicketCard: React.FC<{
   ticket: Ticket
   onViewQR: () => void
-  onRedeem: () => void
   onCopyOutpoint: () => void
   onTransfer: () => void
   onListForSale: () => void
   onFeedback: () => void
   onRefund: () => void
   onVisitEvent: () => void
-}> = ({ ticket, onViewQR, onRedeem, onCopyOutpoint, onTransfer, onListForSale, onFeedback, onRefund, onVisitEvent }) => {
+}> = ({ ticket, onViewQR, onCopyOutpoint, onTransfer, onListForSale, onFeedback, onRefund, onVisitEvent }) => {
   const isActive = ticket.status === "VALID"
   const isRedeemed = ticket.status === "REDEEMED"
   const resaleAllowed = ticket.policy?.resaleAllowed !== false
@@ -473,13 +470,6 @@ const TicketCard: React.FC<{
         {isActive && (
           <>
             <button
-              onClick={onRedeem}
-              className="flex-1 min-w-[140px] bg-green-500 text-black hover:bg-black hover:text-green-500 border-2 border-green-500 px-4 font-mono text-sm font-bold transition-all h-12 flex items-center justify-center"
-            >
-              REDEEM
-            </button>
-
-            <button
               onClick={onTransfer}
               className={`flex items-center justify-center h-12 w-12 bg-transparent text-white border-2 font-mono text-sm font-bold transition-all rounded-md ${
                 resaleAllowed ? 'hover:bg-white hover:text-black border-white/25 hover:border-white' : 'border-white/10 text-white/30 cursor-not-allowed'
@@ -582,9 +572,7 @@ const Tickets = () => {
     ticket: null
   })
   const { toast } = useToast()
-  const { focusRef, setFocus } = useFocusManagement()
-  const { announce } = useAnnouncements()
-  
+
   // Combine mock and persisted tickets
   const [tickets, setTickets] = useState<Ticket[]>([...mockTickets, ...persistedTickets])
   const navigate = useNavigate()
@@ -641,28 +629,6 @@ const Tickets = () => {
 
   const handleViewQR = (ticket: Ticket) => {
     setSelectedTicket(ticket)
-  }
-
-  const handleRedeem = (ticket: Ticket) => {
-    // Update ticket status to redeemed
-    setTickets(prev => prev.map(t =>
-      t.id === ticket.id
-        ? { ...t, status: 'REDEEMED' as const }
-        : t
-    ))
-
-    // Update persisted tickets only (not mock data)
-    setPersistedTickets(prev => prev.map(t =>
-      t.id === ticket.id
-        ? { ...t, status: 'REDEEMED' as const }
-        : t
-    ))
-
-    announce(`${ticket.eventName} ticket has been redeemed`)
-    toast({
-      title: "Ticket Redeemed",
-      description: `${ticket.eventName} ticket has been redeemed`
-    })
   }
 
 const deriveSellerLockingScript = (ticket: Ticket) => {
@@ -840,7 +806,6 @@ const deriveSellerLockingScript = (ticket: Ticket) => {
                       key={ticket.id}
                       ticket={ticket}
                       onViewQR={() => handleViewQR(ticket)}
-                      onRedeem={() => handleRedeem(ticket)}
                       onCopyOutpoint={() => handleCopyOutpoint(ticket)}
                       onTransfer={() => handleTransfer(ticket)}
                       onListForSale={() => handleListForSale(ticket)}
@@ -863,7 +828,6 @@ const deriveSellerLockingScript = (ticket: Ticket) => {
                       key={ticket.id}
                       ticket={ticket}
                       onViewQR={() => handleViewQR(ticket)}
-                      onRedeem={() => handleRedeem(ticket)}
                       onCopyOutpoint={() => handleCopyOutpoint(ticket)}
                       onTransfer={() => handleTransfer(ticket)}
                       onListForSale={() => handleListForSale(ticket)}
